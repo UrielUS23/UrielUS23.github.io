@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Matriz 3x4 - Gauss Jordan</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    background:#e3f2fd; /* fondo azul claro */
+    margin:0;
+    padding:20px;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,255,0.2);
+}
+
+h1{
+    text-align:center;
+    color:#0d47a1; /* azul oscuro */
+}
+
+.matrix{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:20px;
+}
+
+.row{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+}
+
+input{
+    width:70px;
+    height:40px;
+    text-align:center;
+    font-size:18px;
+    border:2px solid #64b5f6; /* azul medio */
+    border-radius:8px;
+    outline:none;
+}
+
+input:focus{
+    border-color:#1e88e5;
+    box-shadow:0 0 5px rgba(30,136,229,0.5);
+}
+
+button{
+    display:block;
+    margin:auto;
+    padding:12px 30px;
+    border:none;
+    background:#42a5f5; /* botón azul */
+    color:white;
+    font-size:18px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    background:#1e88e5;
+}
+
+.result{
+    margin-top:20px;
+    background:#e3f2fd;
+    padding:15px;
+    border-radius:10px;
+    font-size:20px;
+    color:#0d47a1;
+}
+
+.step{
+    margin-top:20px;
+    background:#f1f8ff;
+    border-left:5px solid #42a5f5;
+    padding:15px;
+    border-radius:8px;
+}
+
+.matrix-view{
+    font-family:monospace;
+    white-space:pre;
+    margin-top:10px;
+    font-size:16px;
+    color:#0d47a1;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Matriz Uriel</h1>
+
+<div class="matrix">
+
+<div class="row">
+<input id="m00" value="0">
+<input id="m01" value="0">
+<input id="m02" value="0">
+<input id="m03" value="0">
+</div>
+
+<div class="row">
+<input id="m10" value="0">
+<input id="m11" value="0">
+<input id="m12" value="0">
+<input id="m13" value="0">
+</div>
+
+<div class="row">
+<input id="m20" value="0">
+<input id="m21" value="0">
+<input id="m22" value="0">
+<input id="m23" value="0">
+</div>
+
+</div>
+
+<button onclick="resolver()">Resolver</button>
+
+<div id="resultado"></div>
+
+<div id="pasos"></div>
+
+</div>
+
+<script>
+
+// TODO tu JS queda igual (no necesita cambios)
+
+function obtenerMatriz(){
+    let m = [];
+    for(let i=0;i<3;i++){
+        m[i]=[];
+        for(let j=0;j<4;j++){
+            let valor = parseFloat(
+                document.getElementById(`m${i}${j}`).value
+            );
+            m[i][j] = isNaN(valor) ? 0 : valor;
+        }
+    }
+    return m;
+}
+
+function decimalAFraccion(decimal){
+    if(Number.isInteger(decimal)){
+        return decimal.toString();
+    }
+
+    let tolerancia = 1.0E-6;
+    let numerador = 1;
+    let denominador = 1;
+    let fraccion = numerador / denominador;
+
+    while(Math.abs(decimal - fraccion) > tolerancia){
+        if(fraccion < decimal){
+            numerador++;
+        }else{
+            denominador++;
+            numerador = Math.round(decimal * denominador);
+        }
+        fraccion = numerador / denominador;
+    }
+
+    return numerador + "/" + denominador;
+}
+
+function matrizTextoFraccion(m){
+    let texto = "";
+    for(let i=0;i<3;i++){
+        texto += "| ";
+        for(let j=0;j<4;j++){
+            texto += decimalAFraccion(m[i][j])
+            .toString()
+            .padStart(8," ");
+        }
+        texto += " |\n";
+    }
+    return texto;
+}
+
+function agregarPaso(titulo,m){
+    const pasos = document.getElementById("pasos");
+    pasos.innerHTML += `
+        <div class="step">
+            <strong>${titulo}</strong>
+            <div class="matrix-view">${matrizTextoFraccion(m)}</div>
+        </div>
+    `;
+}
+
+function resolver(){
+    let m = obtenerMatriz();
+    document.getElementById("pasos").innerHTML = "";
+    agregarPaso("Matriz Inicial",m);
+    gaussJordan(m);
+
+    document.getElementById("resultado").innerHTML = `
+        <div class="result">
+            <strong>Resultado Final</strong><br><br>
+            a = ${decimalAFraccion(m[0][3])}<br>
+            b = ${decimalAFraccion(m[1][3])}<br>
+            c = ${decimalAFraccion(m[2][3])}
+        </div>
+    `;
+}
+
+function gaussJordan(m){
+    const filas = 3;
+    const columnas = 4;
+
+    for(let i=0;i<filas;i++){
+        let pivote = m[i][i];
+
+        if(pivote !== 0){
+            for(let j=0;j<columnas;j++){
+                m[i][j] = m[i][j] / pivote;
+            }
+
+            agregarPaso(
+                `R${i+1} = R${i+1} / ${decimalAFraccion(pivote)}`,
+                copiarMatriz(m)
+            );
+        }
+
+        for(let k=0;k<filas;k++){
+            if(k !== i){
+                let factor = m[k][i];
+
+                for(let j=0;j<columnas;j++){
+                    m[k][j] =
+                    m[k][j] - factor * m[i][j];
+                }
+
+                agregarPaso(
+                    `R${k+1} = R${k+1} - (${decimalAFraccion(factor)} × R${i+1})`,
+                    copiarMatriz(m)
+                );
+            }
+        }
+    }
+}
+
+function copiarMatriz(m){
+    return m.map(fila => [...fila]);
+}
+
+</script>
+
+</body>
+</html>
